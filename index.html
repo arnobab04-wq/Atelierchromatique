@@ -1,0 +1,228 @@
+<!-- ... existing code ... -->
+            <!-- Logo / Titre (ouvre la sidebar) -->
+            <button type="button" onclick="toggleSidebar(true)" title="Ouvrir le menu Sauvegarde & Données" class="group flex items-center gap-3 cursor-pointer text-left rounded-xl px-2 py-1 -ml-2 hover:bg-black/5 transition-all focus:outline-none focus:ring-2 focus:ring-ink/20">
+                <div class="w-8 h-8 rounded-full bg-ink flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <div class="w-3 h-3 rounded-full bg-cream"></div>
+                </div>
+                <div>
+                    <h1 class="font-serif text-lg sm:text-xl font-semibold tracking-tight leading-none">Atelier Chromatique</h1>
+                    <p class="text-[11px] uppercase tracking-widest text-muted hidden sm:block mt-0.5">Mode & Design</p>
+                </div>
+            </button>
+<!-- ... existing code ... -->
+                <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <button onclick="switchTab('creator')" class="px-4 py-2 rounded-xl bg-ink text-white text-xs sm:text-sm font-medium hover:bg-neutral-800 transition-all shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        <span>Nouvelle</span>
+                    </button>
+                </div>
+<!-- ... existing code ... -->
+    <!-- Pied de page discret -->
+    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-xs text-muted border-t border-borderSoft/70">
+        Atelier Chromatique — Les combinaisons sont sauvegardées automatiquement dans votre navigateur.
+    </footer>
+
+    <!-- ==================== SIDEBAR (SAUVEGARDE & DONNÉES) ==================== -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] opacity-0 pointer-events-none transition-opacity duration-200"></div>
+    <aside id="app-sidebar" class="fixed top-0 left-0 z-50 h-full w-80 max-w-[85vw] bg-white border-r border-borderSoft shadow-2xl -translate-x-full transition-transform duration-250 ease-out flex flex-col">
+        <div class="px-5 py-4 border-b border-borderSoft flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-ink flex items-center justify-center shrink-0">
+                    <div class="w-3 h-3 rounded-full bg-cream"></div>
+                </div>
+                <div>
+                    <p class="font-serif text-base font-semibold leading-none text-ink">Atelier Chromatique</p>
+                    <p class="text-[10px] uppercase tracking-widest text-muted mt-0.5">Menu</p>
+                </div>
+            </div>
+            <button type="button" onclick="toggleSidebar(false)" class="p-2 rounded-full hover:bg-cream text-muted hover:text-ink transition-all" aria-label="Fermer le menu">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scroll p-5 space-y-6">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-widest text-muted mb-3">Sauvegarde & Données</p>
+                <div class="space-y-2.5">
+                    <button type="button" onclick="exportCombosJSON()" class="w-full px-4 py-3 rounded-xl bg-cream border border-borderSoft text-sm font-medium text-ink hover:border-ink/40 hover:bg-cream/80 transition-all shadow-sm flex items-center gap-3" title="Télécharger une sauvegarde JSON">
+                        <svg class="w-4 h-4 text-ink shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+                        </svg>
+                        <span>Exporter JSON</span>
+                    </button>
+                    <button type="button" onclick="triggerImportJSON()" class="w-full px-4 py-3 rounded-xl bg-cream border border-borderSoft text-sm font-medium text-ink hover:border-ink/40 hover:bg-cream/80 transition-all shadow-sm flex items-center gap-3" title="Importer et fusionner une sauvegarde JSON">
+                        <svg class="w-4 h-4 text-ink shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12"/>
+                        </svg>
+                        <span>Importer JSON</span>
+                    </button>
+                    <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)">
+                </div>
+                <p class="text-xs text-muted mt-3 leading-relaxed">
+                    Exportez vos palettes en fichier <span class="font-mono text-[11px] text-ink">.json</span> pour les archiver. L'import fusionne automatiquement sans doublons.
+                </p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==================== MODALE SÉLECTEUR DE COULEUR ==================== -->
+<!-- ... existing code ... -->
+                    <!-- Colonne droite : Nuancier / Palette Mode -->
+                    <div class="lg:col-span-7 flex flex-col space-y-4">
+                        <!-- Sélecteur compact d'icônes vêtement (Aucune / T-shirt / Pantalon) -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderSoft">
+                            <span class="text-xs font-semibold text-ink">Pièce (optionnel)</span>
+                            <div class="inline-flex items-center gap-1.5 bg-cream border border-borderSoft p-1 rounded-xl">
+                                <button type="button" id="icon-opt-none" onclick="setModalIcon('none')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 text-ink">
+                                    <span>Aucune</span>
+                                </button>
+                                <button type="button" id="icon-opt-tshirt" onclick="setModalIcon('tshirt')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 text-ink" title="T-shirt">
+                                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M8 4l-4 3 2.5 3.5L9 9v11h6V9l2.5 1.5L20 7l-4-3a4 4 0 0 1-8 0z"/>
+                                    </svg>
+                                    <span>T-shirt</span>
+                                </button>
+                                <button type="button" id="icon-opt-pant" onclick="setModalIcon('pant')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 text-ink" title="Pantalon">
+                                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M7 3h10l1 18h-4.5L12 10.5 10.5 21H6L7 3z"/>
+                                        <path d="M7 6.5h10"/>
+                                    </svg>
+                                    <span>Pantalon</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <h4 class="font-semibold text-sm text-ink">Nuancier Mode & Design</h4>
+<!-- ... existing code ... -->
+        // État de la modale
+        let activeSquareIndex = null;
+        let modalHSL = { h: 210, s: 25, l: 45 };
+        let modalIcon = 'none'; // 'none' | 'tshirt' | 'pant'
+        let activeFamilyFilter = "Toutes";
+        let isDraggingWheel = false;
+
+        function getGarmentIconSvg(icon, className = 'w-4 h-4') {
+            if (icon === 'tshirt') {
+                return `<svg class="${className} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-label="T-shirt"><path d="M8 4l-4 3 2.5 3.5L9 9v11h6V9l2.5 1.5L20 7l-4-3a4 4 0 0 1-8 0z"/></svg>`;
+            }
+            if (icon === 'pant') {
+                return `<svg class="${className} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-label="Pantalon"><path d="M7 3h10l1 18h-4.5L12 10.5 10.5 21H6L7 3z"/><path d="M7 6.5h10"/></svg>`;
+            }
+            return '';
+        }
+
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar || !backdrop) return;
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        function setModalIcon(icon) {
+            modalIcon = (icon === 'tshirt' || icon === 'pant') ? icon : 'none';
+            const options = ['none', 'tshirt', 'pant'];
+            options.forEach(opt => {
+                const btn = document.getElementById(`icon-opt-${opt}`);
+                if (!btn) return;
+                if (opt === modalIcon) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 bg-white text-ink border border-ink shadow-sm';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 text-muted hover:text-ink border border-transparent';
+                }
+            });
+        }
+<!-- ... existing code ... -->
+                    // Carré rempli avec nom commercial et code HEX
+                    const textColor = getContrastColor(color.hex);
+                    const isLight = textColor === '#1A1A1A';
+                    const iconBadge = getGarmentIconSvg(color.icon, 'w-4 h-4');
+                    card.style.backgroundColor = color.hex;
+                    card.className = 'group relative aspect-square sm:aspect-[4/4.2] rounded-3xl transition-all cursor-pointer flex flex-col justify-between p-6 shadow-md border border-black/10 hover:shadow-xl';
+                    card.onclick = () => openColorModal(i);
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center gap-2 opacity-80" style="color: ${textColor}">
+                                ${iconBadge}
+                                <span class="text-[11px] uppercase tracking-widest font-semibold">Nuance ${i + 1}</span>
+                            </div>
+                            <button onclick="event.stopPropagation(); removeColorFromSquare(${i})" title="Vider ce carré" class="p-2 rounded-full transition-all ${isLight ? 'bg-black/10 hover:bg-black/20 text-ink' : 'bg-white/15 hover:bg-white/30 text-white'}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+<!-- ... existing code ... -->
+                const labelsHtml = combo.colors.map(c => `
+                    <div class="flex items-center justify-between text-xs py-1 border-b border-borderSoft/60 last:border-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-3 h-3 rounded-full shrink-0 border border-black/10" style="background-color: ${c.hex}"></span>
+                            ${c.icon && c.icon !== 'none' ? `<span class="text-ink shrink-0">${getGarmentIconSvg(c.icon, 'w-3.5 h-3.5')}</span>` : ''}
+                            <span class="font-medium text-ink truncate">${c.name}</span>
+                        </div>
+                        <button onclick="copyText('${c.hex}', 'Code ${c.hex} copié !')" class="font-mono text-muted hover:text-ink transition-colors ml-2 shrink-0">${c.hex}</button>
+                    </div>
+                `).join('');
+<!-- ... existing code ... -->
+                                const name = (c && typeof c.name === 'string' && c.name.trim())
+                                    ? c.name.trim()
+                                    : findNearestFashionColor(hex).name;
+                                const icon = (c && (c.icon === 'tshirt' || c.icon === 'pant')) ? c.icon : 'none';
+                                return { hex, name, icon };
+                            })
+                            .filter(Boolean)
+                            .slice(0, 3);
+<!-- ... existing code ... -->
+        function openColorModal(index) {
+            activeSquareIndex = index;
+            const existing = currentColors[index];
+            const initialHex = existing ? existing.hex : (index === 0 ? '#1C2A44' : index === 1 ? '#DECDB3' : '#8FA38B');
+            const rgb = hexToRgb(initialHex);
+            modalHSL = rgbToHsl(rgb.r, rgb.g, rgb.b);
+            setModalIcon(existing && existing.icon ? existing.icon : 'none');
+
+            const modal = document.getElementById('color-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            renderFamilyFilters();
+            renderSwatches();
+            // Dessiner la roue et placer le marqueur après affichage
+            requestAnimationFrame(() => syncModalUI(false));
+        }
+
+        function closeColorModal() {
+            const modal = document.getElementById('color-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeSquareIndex = null;
+        }
+
+        function applyModalColor() {
+            if (activeSquareIndex === null) return;
+            const rgb = hslToRgb(modalHSL.h, modalHSL.s, modalHSL.l);
+            const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+            const nearest = findNearestFashionColor(hex);
+            currentColors[activeSquareIndex] = { hex, name: nearest.name, icon: modalIcon };
+            renderSquares();
+            closeColorModal();
+        }
+
+        // Fermeture avec la touche Échap
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeColorModal();
+                toggleSidebar(false);
+            }
+        });
+<!-- ... existing code ... -->
