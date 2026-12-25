@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atelier Chromatique — Studio Mode &amp; Couleurs</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        serif: ['Playfair Display', 'Georgia', 'serif']
+                    },
+                    colors: {
+                        paper: '#F6F4EF',
+                        ink: '#1F1D1A',
+                        muted: '#6E685F',
+                        stoneborder: '#E4DFD5'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        html, body {
+            background-color: #F6F4EF;
+            color: #1F1D1A;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Curseur de luminosité personnalisé */
+        input[type="range"].luminance-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 10px;
+            border-radius: 9999px;
+            outline: none;
+            border: 1px solid rgba(31, 29, 26, 0.14);
+        }
+        input[type="range"].luminance-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            border: 2px solid #1F1D1A;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+            cursor: pointer;
+        }
+        input[type="range"].luminance-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            border: 2px solid #1F1D1A;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+            cursor: pointer;
+        }
+        /* Scrollbars discrètes */
+        .subtle-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .subtle-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .subtle-scroll::-webkit-scrollbar-thumb {
+            background: #D6D0C4;
+            border-radius: 9999px;
+        }
+        .subtle-scroll::-webkit-scrollbar-thumb:hover {
+            background: #A8A095;
+        }
+        /* Canvas roue chromatique */
+        #color-wheel-canvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+        /* Segmented control des onglets dans la modale */
+        .modal-segmented-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            padding: 4px;
+            background: #EFECE6;
+            border: 1px solid #E4DFD5;
+            border-radius: 10px;
+            width: 100%;
+        }
+        .modal-segmented-tab {
+            min-height: 36px;
+            padding: 6px 12px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.2;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+        }
+        .modal-segmented-tab.is-active {
+            background: #FFFFFF;
+            color: #1F1D1A;
+            box-shadow: 0 1px 2px rgba(31, 29, 26, 0.08);
+        }
+        .modal-segmented-tab:not(.is-active) {
+            background: transparent;
+            color: #6E685F;
+        }
+        .modal-segmented-tab:not(.is-active):hover {
+            color: #1F1D1A;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-ink selection:text-white">
+
+    <!-- ==================== HEADER FIXE ==================== -->
+    <header class="sticky top-0 z-30 bg-[#F6F4EF]/90 backdrop-blur-md border-b border-stoneborder">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Logo cliquable ouvrant la sidebar -->
+            <button type="button" id="open-sidebar-btn" class="group cursor-pointer flex items-center gap-2.5 sm:gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ink rounded-xl px-1.5 py-1 -ml-1.5 transition" aria-label="Ouvrir le menu Atelier Chromatique">
+                <span class="w-8 h-8 rounded-full bg-white border border-stoneborder flex items-center justify-center shrink-0 text-ink group-hover:bg-ink group-hover:text-white transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 7h16M4 12h16M4 17h10"/>
+                    </svg>
+                </span>
+                <span class="flex flex-col leading-tight">
+                    <span class="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink">Atelier Chromatique</span>
+                    <span class="text-[10px] uppercase tracking-[0.18em] text-muted hidden sm:block">Studio Mode &amp; Couleurs</span>
+                </span>
+            </button>
+
+            <!-- Navigation principale -->
+            <nav class="flex items-center bg-white border border-stoneborder rounded-full p-1 shrink-0" aria-label="Navigation principale">
+                <button type="button" id="nav-creator-btn" class="px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-ink text-white">
+                    Créateur
+                </button>
+                <button type="button" id="nav-saved-btn" class="px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-muted hover:text-ink flex items-center gap-1.5 sm:gap-2">
+                    <span class="whitespace-nowrap">Mes combinaisons</span>
+                    <span id="saved-count-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold bg-[#F6F4EF] text-ink">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ==================== SIDEBAR LATÉRALE COULISSANTE ==================== -->
+    <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-ink/35 backdrop-blur-[2px] opacity-0 pointer-events-none transition-opacity duration-200" aria-hidden="true"></div>
+    <aside id="app-sidebar" class="fixed top-0 left-0 z-50 h-full w-80 max-w-[85vw] bg-white border-r border-stoneborder shadow-2xl -translate-x-full transition-transform duration-200 ease-out flex flex-col" aria-label="Menu de sauvegarde JSON">
+        <div class="px-6 py-5 border-b border-stoneborder flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-ink flex items-center justify-center">
+                    <span class="w-2 h-2 rounded-full bg-[#F6F4EF]"></span>
+                </span>
+                <span class="font-serif text-lg font-semibold text-ink">Atelier Chromatique</span>
+            </div>
+            <button type="button" id="close-sidebar-btn" class="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-[#F6F4EF] transition" aria-label="Fermer le menu">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="p-6 flex-1 flex flex-col justify-between gap-6">
+            <div class="space-y-6">
+                <p class="text-sm text-muted leading-relaxed">
+                    Composez vos harmonies de couleurs mode et archivez vos palettes au format JSON pour ne jamais perdre vos combinaisons.
+                </p>
+
+                <div class="space-y-3">
+                    <h2 class="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Sauvegarde &amp; Données</h2>
+                    <button type="button" id="export-json-btn" class="w-full px-4 py-3 rounded-xl border border-stoneborder bg-[#F6F4EF]/70 hover:bg-[#F6F4EF] hover:border-ink/30 text-sm font-medium text-ink transition flex items-center justify-between gap-3">
+                        <span class="flex items-center gap-3">
+                            <svg class="w-4 h-4 text-ink/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            <span>Exporter JSON</span>
+                        </span>
+                        <span class="text-[11px] text-muted">.json</span>
+                    </button>
+
+                    <button type="button" id="import-json-btn" class="w-full px-4 py-3 rounded-xl border border-stoneborder bg-[#F6F4EF]/70 hover:bg-[#F6F4EF] hover:border-ink/30 text-sm font-medium text-ink transition flex items-center justify-between gap-3">
+                        <span class="flex items-center gap-3">
+                            <svg class="w-4 h-4 text-ink/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <span>Importer JSON</span>
+                        </span>
+                        <span class="text-[11px] text-muted">Fusion</span>
+                    </button>
+                    <input type="file" id="import-json-input" accept=".json,application/json" class="hidden">
+                </div>
+
+                <div class="rounded-xl bg-[#F6F4EF] border border-stoneborder p-4 text-xs text-muted leading-relaxed">
+                    L'importation fusionne automatiquement vos nouvelles combinaisons sans doublons (détection par identifiant ou signature exacte HEX, icône et matière).
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-stoneborder text-[11px] text-muted flex items-center justify-between">
+                <span>Stockage local actif</span>
+                <span id="sidebar-stats-label">0 combinaison</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==================== CONTENU PRINCIPAL ==================== -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+        <!-- VUE 1 : CRÉATEUR -->
+        <section id="view-creator" class="space-y-8">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+                <div>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-ink">Composer une harmonie</h1>
+                    <p class="text-sm text-muted mt-1.5">Cliquez sur un carré pour choisir une nuance, une pièce et une matière.</p>
+                </div>
+                <div class="inline-flex items-center gap-2 bg-white border border-stoneborder rounded-full p-1 self-start sm:self-auto">
+                    <span class="text-xs text-muted pl-3 pr-1">Carrés</span>
+                    <button type="button" id="count-2-btn" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition text-muted hover:text-ink">2</button>
+                    <button type="button" id="count-3-btn" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition bg-ink text-white">3</button>
+                </div>
+            </div>
+
+            <!-- Bandeau mode édition (masqué par défaut) -->
+            <div id="editing-banner" class="hidden rounded-2xl border border-stoneborder bg-white px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-sm text-ink min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-ink shrink-0"></span>
+                    <span class="truncate">Modification de : <strong id="editing-name-label" class="font-semibold"></strong></span>
+                </div>
+                <button type="button" id="cancel-edit-btn" class="text-xs font-medium text-muted hover:text-ink underline underline-offset-4 transition shrink-0">
+                    Annuler l'édition
+                </button>
+            </div>
+
+            <!-- Grille des 2 ou 3 grands carrés -->
+            <div id="squares-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6"></div>
+
+            <!-- Champ nom & Enregistrement -->
+            <div class="bg-white border border-stoneborder rounded-2xl p-4 sm:p-5 space-y-3.5 max-w-full">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="flex-1 min-w-0">
+                        <label for="combo-name-input" class="sr-only">Nom de la combinaison</label>
+                        <input type="text" id="combo-name-input" maxlength="80" placeholder="Nom de la combinaison (facultatif, ex. Silhouette d'automne)" class="w-full h-[46px] px-4 rounded-xl bg-[#F6F4EF]/60 border border-stoneborder text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-ink/50 transition">
+                    </div>
+                    <button type="button" id="reset-squares-btn" class="h-[46px] px-5 rounded-xl border border-stoneborder text-sm font-medium text-muted hover:text-ink hover:border-ink/30 transition whitespace-nowrap shrink-0">
+                        Réinitialiser
+                    </button>
+                </div>
+                <button type="button" id="save-combo-btn" class="w-full h-[48px] px-6 rounded-xl bg-ink hover:bg-stone-800 text-white text-sm font-medium transition flex items-center justify-center">
+                    Enregistrer la combinaison
+                </button>
+            </div>
+        </section>
+
+        <!-- VUE 2 : MES COMBINAISONS -->
+        <section id="view-saved" class="hidden space-y-8">
+            <div>
+                <h1 class="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-ink">Mes combinaisons</h1>
+                <p class="text-sm text-muted mt-1.5">Retrouvez vos harmonies enregistrées, copiez un code HEX ou éditez une palette.</p>
+            </div>
+
+            <!-- Grille des combinaisons -->
+            <div id="saved-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
+
+            <!-- État vide -->
+            <div id="saved-empty" class="hidden bg-white border border-stoneborder rounded-3xl p-10 sm:p-14 text-center">
+                <div class="w-12 h-12 mx-auto rounded-full bg-[#F6F4EF] border border-stoneborder flex items-center justify-center mb-4 text-muted">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 8v8M8 12h8"/>
+                    </svg>
+                </div>
+                <h2 class="font-serif text-xl font-medium text-ink">Aucune combinaison enregistrée</h2>
+                <p class="text-sm text-muted mt-1.5 max-w-sm mx-auto">Composez votre première harmonie dans l'onglet Créateur pour la retrouver ici.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-xs text-muted border-t border-stoneborder/70">
+        Atelier Chromatique — Cliquez sur le logo en haut à gauche pour exporter ou importer vos sauvegardes JSON.
+    </footer>
+
+    <!-- ==================== MODALE SÉLECTEUR DE COULEUR ==================== -->
+    <div id="color-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-ink/40 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="color-modal-title">
+        <div class="bg-white border border-stoneborder rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+            <!-- En-tête de la modale -->
+            <div class="px-5 sm:px-6 py-4 border-b border-stoneborder flex items-center justify-between gap-4 shrink-0">
+                <div>
+                    <h2 id="color-modal-title" class="font-serif text-xl font-medium text-ink">Choisir une couleur</h2>
+                    <p id="color-modal-subtitle" class="text-xs text-muted mt-0.5">Carré 1</p>
+                </div>
+                <button type="button" id="close-modal-btn" class="w-9 h-9 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-[#F6F4EF] transition" aria-label="Fermer">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Corps scrollable de la modale -->
+            <div class="flex-1 overflow-y-auto subtle-scroll p-5 sm:p-6 space-y-5">
+                <!-- Sélecteur de pièce + Sélecteur de matière -->
+                <div class="space-y-3 pb-4 border-b border-stoneborder">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs font-medium uppercase tracking-[0.14em] text-muted">Pièce associée</span>
+                        <div id="garment-selector" class="inline-flex items-center gap-1.5 bg-[#F6F4EF] border border-stoneborder rounded-full p-1">
+                            <button type="button" data-garment="" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 bg-white text-ink border border-ink/25">
+                                <span>Aucune</span>
+                            </button>
+                            <button type="button" data-garment="tshirt" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 text-muted hover:text-ink border border-transparent">
+                                <svg class="w-4 h-4 opacity-75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M8.5 4.5C9.3 5.8 10.5 6.5 12 6.5s2.7-.7 3.5-2L19 6.2l2 3.3-2.6 1.4-.9-1.6V19.5h-11V9.3l-.9 1.6L3 9.5l2-3.3 3.5-1.7z"/>
+                                </svg>
+                                <span>T-shirt</span>
+                            </button>
+                            <button type="button" data-garment="pants" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 text-muted hover:text-ink border border-transparent">
+                                <svg class="w-4 h-4 opacity-75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M7.5 3.8h9l1 16.4h-4.1L12 10.6l-1.4 9.6H6.5l1-16.4z"/>
+                                    <path d="M7.5 7h9"/>
+                                </svg>
+                                <span>Pantalon</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs font-medium uppercase tracking-[0.14em] text-muted">Matière</span>
+                        <div id="material-selector" class="flex flex-wrap items-center gap-1.5 bg-[#F6F4EF] border border-stoneborder rounded-full p-1">
+                            <button type="button" data-material="Aucun" class="px-3 py-1 rounded-full text-xs font-medium transition bg-white text-ink border border-ink/25">Aucun</button>
+                            <button type="button" data-material="Coton" class="px-3 py-1 rounded-full text-xs font-medium transition text-muted hover:text-ink border border-transparent">Coton</button>
+                            <button type="button" data-material="Laine" class="px-3 py-1 rounded-full text-xs font-medium transition text-muted hover:text-ink border border-transparent">Laine</button>
+                            <button type="button" data-material="Denim" class="px-3 py-1 rounded-full text-xs font-medium transition text-muted hover:text-ink border border-transparent">Denim</button>
+                            <button type="button" data-material="Polyester" class="px-3 py-1 rounded-full text-xs font-medium transition text-muted hover:text-ink border border-transparent">Polyester</button>
+                            <button type="button" data-material="Lin" class="px-3 py-1 rounded-full text-xs font-medium transition text-muted hover:text-ink border border-transparent">Lin</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aperçu permanent de la couleur active -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3.5 p-3.5 rounded-2xl bg-[#F6F4EF]/70 border border-stoneborder">
+                    <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                        <div id="modal-preview-swatch" class="w-14 h-14 rounded-xl border border-black/10 flex items-center justify-center shrink-0 transition-colors">
+                            <span id="modal-preview-icon"></span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[10px] uppercase tracking-[0.16em] text-muted">Nuance la plus proche</p>
+                            <p id="modal-nearest-name" class="font-serif text-lg font-medium text-ink truncate">Bleu Denim Brut</p>
+                            <p id="modal-preview-hex" class="font-mono text-xs text-muted">#1E2F46</p>
+                        </div>
+                    </div>
+                    <div id="modal-tab-bar" class="modal-segmented-tabs sm:w-[270px] shrink-0" role="tablist" aria-label="Mode de sélection de couleur">
+                        <button type="button" role="tab" aria-selected="true" id="tab-swatches-btn" class="modal-segmented-tab is-active">Nuancier mode</button>
+                        <button type="button" role="tab" aria-selected="false" id="tab-wheel-btn" class="modal-segmented-tab">Roue &amp; Codes</button>
+                    </div>
+                </div>
+
+                <!-- ONGLET 1 : NUANCIER MODE -->
+                <div id="modal-panel-swatches" class="space-y-3.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span class="text-xs font-medium text-muted">Nuances triées du plus clair au plus foncé</span>
+                        <span id="swatch-count-label" class="text-[11px] text-muted"></span>
+                    </div>
+
+                    <div class="relative">
+                        <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7"/>
+                            <path d="M21 21l-4.35-4.35"/>
+                        </svg>
+                        <input type="text" id="swatch-search-input" placeholder="Rechercher (ex. Blanc Cassé, Moka, Denim Brut...)" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F6F4EF]/60 border border-stoneborder text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-ink/50 transition">
+                    </div>
+
+                    <div id="family-filters" class="flex flex-wrap gap-1.5"></div>
+
+                    <div id="swatch-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[340px] overflow-y-auto subtle-scroll pr-1"></div>
+                </div>
+
+                <!-- ONGLET 2 : ROUE & CODES -->
+                <div id="modal-panel-wheel" class="hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                        <!-- Roue chromatique canvas -->
+                        <div class="flex flex-col items-center gap-4">
+                            <div class="relative w-[220px] h-[220px] shrink-0">
+                                <canvas id="color-wheel-canvas" width="220" height="220" class="w-[220px] h-[220px] rounded-full shadow-inner border border-stoneborder"></canvas>
+                                <div id="wheel-cursor" class="pointer-events-none absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white ring-1 ring-ink/70 shadow-md"></div>
+                            </div>
+
+                            <div class="w-full max-w-[260px] space-y-1.5">
+                                <div class="flex items-center justify-between text-xs text-muted">
+                                    <label for="luminance-slider">Luminosité</label>
+                                    <span id="luminance-value" class="font-mono">50%</span>
+                                </div>
+                                <input type="range" id="luminance-slider" min="0" max="100" value="50" class="luminance-slider w-full">
+                            </div>
+                        </div>
+
+                        <!-- Codes synchronisés -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="block space-y-1">
+                                <span class="text-[11px] font-medium uppercase tracking-wider text-muted">HEX</span>
+                                <input type="text" id="input-hex" class="w-full px-3 py-2.5 rounded-xl bg-[#F6F4EF]/60 border border-stoneborder font-mono text-xs text-ink focus:outline-none focus:border-ink/50 transition" placeholder="#1E2F46">
+                            </label>
+                            <label class="block space-y-1">
+                                <span class="text-[11px] font-medium uppercase tracking-wider text-muted">RGB</span>
+                                <input type="text" id="input-rgb" class="w-full px-3 py-2.5 rounded-xl bg-[#F6F4EF]/60 border border-stoneborder font-mono text-xs text-ink focus:outline-none focus:border-ink/50 transition" placeholder="30, 47, 70">
+                            </label>
+                            <label class="block space-y-1">
+                                <span class="text-[11px] font-medium uppercase tracking-wider text-muted">HSL</span>
+                                <input type="text" id="input-hsl" class="w-full px-3 py-2.5 rounded-xl bg-[#F6F4EF]/60 border border-stoneborder font-mono text-xs text-ink focus:outline-none focus:border-ink/50 transition" placeholder="215, 40%, 20%">
+                            </label>
+                            <label class="block space-y-1">
+                                <span class="text-[11px] font-medium uppercase tracking-wider text-muted">CMJN</span>
+                                <input type="text" id="input-cmyk" class="w-full px-3 py-2.5 rounded-xl bg-[#F6F4EF]/60 border border-stoneborder font-mono text-xs text-ink focus:outline-none focus:border-ink/50 transition" placeholder="57, 33, 0, 73">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pied de la modale -->
+            <div class="px-5 sm:px-6 py-4 border-t border-stoneborder bg-[#F6F4EF]/50 flex items-center justify-end gap-3 shrink-0">
+                <button type="button" id="cancel-modal-btn" class="px-4 py-2.5 rounded-xl border border-stoneborder bg-white text-sm font-medium text-muted hover:text-ink transition">
+                    Annuler
+                </button>
+                <button type="button" id="apply-color-btn" class="px-5 py-2.5 rounded-xl bg-ink hover:bg-stone-800 text-white text-sm font-medium transition">
+                    Appliquer cette couleur
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE DE CONFIRMATION SUPPRESSION ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/40 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+        <div class="bg-white border border-stoneborder rounded-3xl shadow-2xl w-full max-w-sm p-6 space-y-5">
+            <div class="space-y-1.5">
+                <h2 id="confirm-modal-title" class="font-serif text-xl font-medium text-ink">Supprimer la combinaison ?</h2>
+                <p id="confirm-modal-message" class="text-sm text-muted">Cette action retirera définitivement cette harmonie de votre collection.</p>
+            </div>
+            <div class="flex items-center justify-end gap-2.5">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl border border-stoneborder text-sm font-medium text-muted hover:text-ink transition">
+                    Annuler
+                </button>
+                <button type="button" id="confirm-delete-btn" class="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-medium transition">
+                    Supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conteneur de toasts -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none px-4 w-full max-w-md"></div>
+
+    <!-- ==================== JAVASCRIPT AUTONOME ==================== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            'use strict';
+
+            const STORAGE_KEY = 'atelier_chromatique_v1';
+
+            // Catalogue étendu : 112 nuances mode françaises réparties dans 6 familles
+            const FASHION_COLORS = [
+                // Neutres & Basiques (22)
+                { name: 'Blanc Pur', hex: '#FFFFFF', family: 'Neutres & Basiques' },
+                { name: 'Blanc Optique', hex: '#F9FAFB', family: 'Neutres & Basiques' },
+                { name: 'Ivoire', hex: '#F5F0E1', family: 'Neutres & Basiques' },
+                { name: 'Blanc Cassé', hex: '#F3EFE6', family: 'Neutres & Basiques' },
+                { name: 'Crème', hex: '#F2EAD3', family: 'Neutres & Basiques' },
+                { name: 'Écru', hex: '#EFE8DA', family: 'Neutres & Basiques' },
+                { name: 'Craie', hex: '#EAE7E0', family: 'Neutres & Basiques' },
+                { name: 'Lin Naturel', hex: '#E6DEC8', family: 'Neutres & Basiques' },
+                { name: 'Sable', hex: '#D6C7B2', family: 'Neutres & Basiques' },
+                { name: 'Beige', hex: '#D4C3A3', family: 'Neutres & Basiques' },
+                { name: 'Gris Perle', hex: '#D2D4D6', family: 'Neutres & Basiques' },
+                { name: 'Grège', hex: '#CBC3B4', family: 'Neutres & Basiques' },
+                { name: 'Gris Clair', hex: '#BDBFC2', family: 'Neutres & Basiques' },
+                { name: 'Gris Chiné', hex: '#9EA1A6', family: 'Neutres & Basiques' },
+                { name: 'Galet', hex: '#98948B', family: 'Neutres & Basiques' },
+                { name: 'Taupe', hex: '#8B7D72', family: 'Neutres & Basiques' },
+                { name: 'Gris Souris', hex: '#7F8287', family: 'Neutres & Basiques' },
+                { name: 'Gris Ardoise', hex: '#55595E', family: 'Neutres & Basiques' },
+                { name: 'Anthracite', hex: '#36393D', family: 'Neutres & Basiques' },
+                { name: 'Noir Charbon', hex: '#232323', family: 'Neutres & Basiques' },
+                { name: 'Noir Mat', hex: '#1A1A1A', family: 'Neutres & Basiques' },
+                { name: 'Noir Profond', hex: '#111111', family: 'Neutres & Basiques' },
+
+                // Terres & Marrons (20)
+                { name: 'Champagne', hex: '#EFE0C6', family: 'Terres & Marrons' },
+                { name: 'Avoine', hex: '#DFD2BE', family: 'Terres & Marrons' },
+                { name: 'Nude', hex: '#DFBC9F', family: 'Terres & Marrons' },
+                { name: 'Champignon', hex: '#C5B3A0', family: 'Terres & Marrons' },
+                { name: 'Ficelle', hex: '#BFA98E', family: 'Terres & Marrons' },
+                { name: 'Biscuit', hex: '#C49E72', family: 'Terres & Marrons' },
+                { name: 'Camel', hex: '#B88A56', family: 'Terres & Marrons' },
+                { name: 'Cuir Clair', hex: '#BC8659', family: 'Terres & Marrons' },
+                { name: 'Caramel', hex: '#AE7248', family: 'Terres & Marrons' },
+                { name: 'Terracotta', hex: '#B85A43', family: 'Terres & Marrons' },
+                { name: 'Fauve', hex: '#A56A3B', family: 'Terres & Marrons' },
+                { name: 'Noisette', hex: '#946F4F', family: 'Terres & Marrons' },
+                { name: 'Cognac', hex: '#9A4E24', family: 'Terres & Marrons' },
+                { name: 'Rouille', hex: '#9E432C', family: 'Terres & Marrons' },
+                { name: 'Tabac', hex: '#7D5A3B', family: 'Terres & Marrons' },
+                { name: 'Marron Glacé', hex: '#735648', family: 'Terres & Marrons' },
+                { name: 'Moka', hex: '#6F4E37', family: 'Terres & Marrons' },
+                { name: 'Cacao', hex: '#583A28', family: 'Terres & Marrons' },
+                { name: 'Chocolat', hex: '#4B3222', family: 'Terres & Marrons' },
+                { name: 'Expresso', hex: '#322117', family: 'Terres & Marrons' },
+
+                // Bleus (19)
+                { name: 'Blanc Glacier', hex: '#EDF4F8', family: 'Bleus' },
+                { name: 'Bleu Glace', hex: '#DCE6F0', family: 'Bleus' },
+                { name: 'Bleu Layette', hex: '#C5DCEE', family: 'Bleus' },
+                { name: 'Bleu Ciel', hex: '#A7C7E7', family: 'Bleus' },
+                { name: 'Bleu Pastel', hex: '#9EB9D4', family: 'Bleus' },
+                { name: 'Bleu Poudré', hex: '#97AFC7', family: 'Bleus' },
+                { name: 'Bleu Jean Délavé', hex: '#88A2BA', family: 'Bleus' },
+                { name: 'Bleu Denim Clair', hex: '#7C98B3', family: 'Bleus' },
+                { name: 'Bleu Gris', hex: '#6E8193', family: 'Bleus' },
+                { name: 'Bleu Acier', hex: '#5D7B93', family: 'Bleus' },
+                { name: 'Bleu Canard', hex: '#1F6E7A', family: 'Bleus' },
+                { name: 'Bleu Pétrole', hex: '#174C59', family: 'Bleus' },
+                { name: 'Bleu Roi', hex: '#274C9C', family: 'Bleus' },
+                { name: 'Bleu Cobalt', hex: '#1F3F8A', family: 'Bleus' },
+                { name: 'Bleu Indigo', hex: '#293763', family: 'Bleus' },
+                { name: 'Bleu Denim Brut', hex: '#1E2F46', family: 'Bleus' },
+                { name: 'Bleu Marine', hex: '#1B2A4A', family: 'Bleus' },
+                { name: 'Bleu Nuit', hex: '#111A2E', family: 'Bleus' },
+                { name: 'Bleu Encre', hex: '#0D1422', family: 'Bleus' },
+
+                // Verts (18)
+                { name: 'Vert d\'Eau', hex: '#CBE0D6', family: 'Verts' },
+                { name: 'Menthe Douce', hex: '#BEDDCB', family: 'Verts' },
+                { name: 'Vert Céladon', hex: '#A9C1B5', family: 'Verts' },
+                { name: 'Vert Tilleul', hex: '#C0CA9E', family: 'Verts' },
+                { name: 'Vert Amande', hex: '#A3B899', family: 'Verts' },
+                { name: 'Vert Sauge', hex: '#9CAF88', family: 'Verts' },
+                { name: 'Vert Pistache', hex: '#92B378', family: 'Verts' },
+                { name: 'Vert Lichen', hex: '#8C9E82', family: 'Verts' },
+                { name: 'Kaki Clair', hex: '#848668', family: 'Verts' },
+                { name: 'Vert Mousse', hex: '#6F8254', family: 'Verts' },
+                { name: 'Vert Olive', hex: '#6B7042', family: 'Verts' },
+                { name: 'Kaki', hex: '#5F6342', family: 'Verts' },
+                { name: 'Vert Fougère', hex: '#4A6842', family: 'Verts' },
+                { name: 'Vert Émeraude', hex: '#1F6A50', family: 'Verts' },
+                { name: 'Vert Bouteille', hex: '#1E4632', family: 'Verts' },
+                { name: 'Vert Anglais', hex: '#234232', family: 'Verts' },
+                { name: 'Vert Sapin', hex: '#1B3B2B', family: 'Verts' },
+                { name: 'Vert Forêt', hex: '#152D21', family: 'Verts' },
+
+                // Rouges & Bordeaux (17)
+                { name: 'Rose Poudré', hex: '#E5C2C0', family: 'Rouges & Bordeaux' },
+                { name: 'Rose Thé', hex: '#DBB0AC', family: 'Rouges & Bordeaux' },
+                { name: 'Bois de Rose', hex: '#C9989A', family: 'Rouges & Bordeaux' },
+                { name: 'Vieux Rose', hex: '#C08E8E', family: 'Rouges & Bordeaux' },
+                { name: 'Corail', hex: '#D96B52', family: 'Rouges & Bordeaux' },
+                { name: 'Brique', hex: '#9D4334', family: 'Rouges & Bordeaux' },
+                { name: 'Vermillon', hex: '#C63D2A', family: 'Rouges & Bordeaux' },
+                { name: 'Rouge Coquelicot', hex: '#BF291E', family: 'Rouges & Bordeaux' },
+                { name: 'Framboise', hex: '#A83254', family: 'Rouges & Bordeaux' },
+                { name: 'Rouge Carmin', hex: '#9E1B32', family: 'Rouges & Bordeaux' },
+                { name: 'Rouge Cerise', hex: '#8E1A2B', family: 'Rouges & Bordeaux' },
+                { name: 'Grenat', hex: '#6E1A2A', family: 'Rouges & Bordeaux' },
+                { name: 'Bordeaux', hex: '#581825', family: 'Rouges & Bordeaux' },
+                { name: 'Lie-de-Vin', hex: '#4D1F28', family: 'Rouges & Bordeaux' },
+                { name: 'Prune', hex: '#4A253B', family: 'Rouges & Bordeaux' },
+                { name: 'Cassis', hex: '#411E33', family: 'Rouges & Bordeaux' },
+                { name: 'Aubergine', hex: '#351A2B', family: 'Rouges & Bordeaux' },
+
+                // Pastels & Doux (16)
+                { name: 'Jaune Beurre', hex: '#F3E5AB', family: 'Pastels & Doux' },
+                { name: 'Jaune Paille', hex: '#EEDB92', family: 'Pastels & Doux' },
+                { name: 'Citron Doux', hex: '#EBE089', family: 'Pastels & Doux' },
+                { name: 'Pêche', hex: '#F2C9B2', family: 'Pastels & Doux' },
+                { name: 'Abricot', hex: '#EAB696', family: 'Pastels & Doux' },
+                { name: 'Rose Pâle', hex: '#F2DAE0', family: 'Pastels & Doux' },
+                { name: 'Blush', hex: '#E8C5C7', family: 'Pastels & Doux' },
+                { name: 'Lilas', hex: '#D3C5E5', family: 'Pastels & Doux' },
+                { name: 'Lavande', hex: '#B5A8D5', family: 'Pastels & Doux' },
+                { name: 'Parme', hex: '#A995B5', family: 'Pastels & Doux' },
+                { name: 'Mauve', hex: '#9A84A6', family: 'Pastels & Doux' },
+                { name: 'Miel', hex: '#DBB158', family: 'Pastels & Doux' },
+                { name: 'Safran', hex: '#D49A28', family: 'Pastels & Doux' },
+                { name: 'Jaune Moutarde', hex: '#C79A3B', family: 'Pastels & Doux' },
+                { name: 'Ocre', hex: '#BE842C', family: 'Pastels & Doux' },
+                { name: 'Ambre', hex: '#B87224', family: 'Pastels & Doux' }
+            ];
+
+            const FAMILIES = [
+                'Toutes',
+                'Neutres & Basiques',
+                'Terres & Marrons',
+                'Bleus',
+                'Verts',
+                'Rouges & Bordeaux',
+                'Pastels & Doux'
+            ];
+
+            const ALLOWED_MATERIALS = ['Aucun', 'Coton', 'Laine', 'Denim', 'Polyester', 'Lin'];
+
+            const DEFAULT_COMBOS = [
+                {
+                    id: 'sample-automne-chic',
+                    name: 'Automne Chic',
+                    createdAt: new Date().toISOString(),
+                    colors: [
+                        { hex: '#1E2F46', name: 'Bleu Denim Brut', garment: 'pants', material: 'Denim' },
+                        { hex: '#B88A56', name: 'Camel', garment: 'tshirt', material: 'Laine' },
+                        { hex: '#F3EFE6', name: 'Blanc Cassé', garment: '', material: 'Coton' }
+                    ]
+                },
+                {
+                    id: 'sample-douceur-minerale',
+                    name: 'Douceur Minérale',
+                    createdAt: new Date().toISOString(),
+                    colors: [
+                        { hex: '#9CAF88', name: 'Vert Sauge', garment: 'tshirt', material: 'Lin' },
+                        { hex: '#6F4E37', name: 'Moka', garment: 'pants', material: 'Coton' }
+                    ]
+                }
+            ];
+
+            // État central
+            const state = {
+                squareCount: 3,
+                currentColors: [null, null, null],
+                savedCombos: [],
+                editingComboId: null,
+                pendingDeleteId: null,
+                activeSquareIndex: null,
+                modalTab: 'swatches',
+                modalHSL: { h: 215, s: 40, l: 20 },
+                modalGarment: '',
+                modalMaterial: 'Aucun',
+                activeFamily: 'Toutes',
+                isDraggingWheel: false
+            };
+
+            // Références DOM
+            const el = {
+                openSidebarBtn: document.getElementById('open-sidebar-btn'),
+                closeSidebarBtn: document.getElementById('close-sidebar-btn'),
+                sidebarBackdrop: document.getElementById('sidebar-backdrop'),
+                sidebar: document.getElementById('app-sidebar'),
+                sidebarStatsLabel: document.getElementById('sidebar-stats-label'),
+                exportJsonBtn: document.getElementById('export-json-btn'),
+                importJsonBtn: document.getElementById('import-json-btn'),
+                importJsonInput: document.getElementById('import-json-input'),
+
+                navCreatorBtn: document.getElementById('nav-creator-btn'),
+                navSavedBtn: document.getElementById('nav-saved-btn'),
+                savedCountBadge: document.getElementById('saved-count-badge'),
+
+                viewCreator: document.getElementById('view-creator'),
+                viewSaved: document.getElementById('view-saved'),
+
+                count2Btn: document.getElementById('count-2-btn'),
+                count3Btn: document.getElementById('count-3-btn'),
+                editingBanner: document.getElementById('editing-banner'),
+                editingNameLabel: document.getElementById('editing-name-label'),
+                cancelEditBtn: document.getElementById('cancel-edit-btn'),
+                squaresGrid: document.getElementById('squares-grid'),
+                comboNameInput: document.getElementById('combo-name-input'),
+                resetSquaresBtn: document.getElementById('reset-squares-btn'),
+                saveComboBtn: document.getElementById('save-combo-btn'),
+
+                savedGrid: document.getElementById('saved-grid'),
+                savedEmpty: document.getElementById('saved-empty'),
+
+                colorModal: document.getElementById('color-modal'),
+                colorModalSubtitle: document.getElementById('color-modal-subtitle'),
+                closeModalBtn: document.getElementById('close-modal-btn'),
+                cancelModalBtn: document.getElementById('cancel-modal-btn'),
+                applyColorBtn: document.getElementById('apply-color-btn'),
+
+                garmentSelector: document.getElementById('garment-selector'),
+                materialSelector: document.getElementById('material-selector'),
+
+                modalPreviewSwatch: document.getElementById('modal-preview-swatch'),
+                modalPreviewIcon: document.getElementById('modal-preview-icon'),
+                modalNearestName: document.getElementById('modal-nearest-name'),
+                modalPreviewHex: document.getElementById('modal-preview-hex'),
+
+                tabSwatchesBtn: document.getElementById('tab-swatches-btn'),
+                tabWheelBtn: document.getElementById('tab-wheel-btn'),
+                panelSwatches: document.getElementById('modal-panel-swatches'),
+                panelWheel: document.getElementById('modal-panel-wheel'),
+
+                swatchCountLabel: document.getElementById('swatch-count-label'),
+                swatchSearchInput: document.getElementById('swatch-search-input'),
+                familyFilters: document.getElementById('family-filters'),
+                swatchGrid: document.getElementById('swatch-grid'),
+
+                wheelCanvas: document.getElementById('color-wheel-canvas'),
+                wheelCursor: document.getElementById('wheel-cursor'),
+                luminanceSlider: document.getElementById('luminance-slider'),
+                luminanceValue: document.getElementById('luminance-value'),
+
+                inputHex: document.getElementById('input-hex'),
+                inputRgb: document.getElementById('input-rgb'),
+                inputHsl: document.getElementById('input-hsl'),
+                inputCmyk: document.getElementById('input-cmyk'),
+
+                confirmModal: document.getElementById('confirm-modal'),
+                confirmModalMessage: document.getElementById('confirm-modal-message'),
+                confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
+                confirmDeleteBtn: document.getElementById('confirm-delete-btn'),
+
+                toastContainer: document.getElementById('toast-container')
+            };
+
+            // ==================== UTILITAIRES ====================
+            function clamp(val, min, max) {
+                return Math.min(Math.max(val, min), max);
+            }
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function sanitizeGarment(garment) {
+                if (garment === 'tshirt' || garment === 'pants') return garment;
+                if (garment === 'pant') return 'pants';
+                return '';
+            }
+
+            function sanitizeMaterial(material) {
+                if (typeof material !== 'string') return 'Aucun';
+                const trimmed = material.trim();
+                if (!trimmed) return 'Aucun';
+                const match = ALLOWED_MATERIALS.find(m => m.toLowerCase() === trimmed.toLowerCase());
+                return match || 'Aucun';
+            }
+
+            function getGarmentIconSvg(garment, sizeClass) {
+                const cls = sizeClass || 'w-4 h-4';
+                if (garment === 'tshirt') {
+                    return `<svg class="${cls} opacity-75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5C9.3 5.8 10.5 6.5 12 6.5s2.7-.7 3.5-2L19 6.2l2 3.3-2.6 1.4-.9-1.6V19.5h-11V9.3l-.9 1.6L3 9.5l2-3.3 3.5-1.7z"/></svg>`;
+                }
+                if (garment === 'pants') {
+                    return `<svg class="${cls} opacity-75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.8h9l1 16.4h-4.1L12 10.6l-1.4 9.6H6.5l1-16.4z"/><path d="M7.5 7h9"/></svg>`;
+                }
+                return '';
+            }
+
+            function showToast(message, isError) {
+                if (!el.toastContainer) return;
+                const toast = document.createElement('div');
+                toast.className = `pointer-events-auto px-4 py-3 rounded-xl text-xs sm:text-sm font-medium shadow-lg border transition-all duration-200 ${
+                    isError
+                        ? 'bg-red-700 text-white border-red-800'
+                        : 'bg-ink text-white border-stone-800'
+                }`;
+                toast.textContent = message;
+                el.toastContainer.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    setTimeout(() => toast.remove(), 220);
+                }, 2800);
+            }
+
+            function copyToClipboard(text, message) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(message || `Copié : ${text}`);
+                } catch (err) {
+                    showToast('Impossible de copier le code', true);
+                }
+                document.body.removeChild(ta);
+            }
+
+            // ==================== CONVERSIONS COULEURS ====================
+            function normalizeHex(hex) {
+                if (typeof hex !== 'string') return null;
+                const clean = hex.trim().replace(/^#/, '');
+                if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+                    return '#' + clean.split('').map(c => c + c).join('').toUpperCase();
+                }
+                if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+                    return '#' + clean.toUpperCase();
+                }
+                return null;
+            }
+
+            function hexToRgb(hex) {
+                const norm = normalizeHex(hex) || '#000000';
+                const num = parseInt(norm.slice(1), 16);
+                return {
+                    r: (num >> 16) & 255,
+                    g: (num >> 8) & 255,
+                    b: num & 255
+                };
+            }
+
+            function rgbToHex(r, g, b) {
+                const toHex = n => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0').toUpperCase();
+                return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+            }
+
+            function rgbToHsl(r, g, b) {
+                const rn = r / 255;
+                const gn = g / 255;
+                const bn = b / 255;
+                const max = Math.max(rn, gn, bn);
+                const min = Math.min(rn, gn, bn);
+                let h = 0;
+                let s = 0;
+                const l = (max + min) / 2;
+
+                if (max !== min) {
+                    const d = max - min;
+                    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                    switch (max) {
+                        case rn: h = (gn - bn) / d + (gn < bn ? 6 : 0); break;
+                        case gn: h = (bn - rn) / d + 2; break;
+                        case bn: h = (rn - gn) / d + 4; break;
+                    }
+                    h /= 6;
+                }
+                return {
+                    h: Math.round(h * 360),
+                    s: Math.round(s * 100),
+                    l: Math.round(l * 100)
+                };
+            }
+
+            function hslToRgb(h, s, l) {
+                const hn = (((h % 360) + 360) % 360) / 360;
+                const sn = clamp(s, 0, 100) / 100;
+                const ln = clamp(l, 0, 100) / 100;
+
+                if (sn === 0) {
+                    const v = Math.round(ln * 255);
+                    return { r: v, g: v, b: v };
+                }
+
+                const hue2rgb = (p, q, t) => {
+                    let tt = t;
+                    if (tt < 0) tt += 1;
+                    if (tt > 1) tt -= 1;
+                    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+                    if (tt < 1 / 2) return q;
+                    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+                    return p;
+                };
+
+                const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
+                const p = 2 * ln - q;
+                return {
+                    r: Math.round(hue2rgb(p, q, hn + 1 / 3) * 255),
+                    g: Math.round(hue2rgb(p, q, hn) * 255),
+                    b: Math.round(hue2rgb(p, q, hn - 1 / 3) * 255)
+                };
+            }
+
+            function rgbToCmyk(r, g, b) {
+                const rn = r / 255;
+                const gn = g / 255;
+                const bn = b / 255;
+                const k = 1 - Math.max(rn, gn, bn);
+                if (k >= 1) return { c: 0, m: 0, y: 0, k: 100 };
+                return {
+                    c: Math.round(((1 - rn - k) / (1 - k)) * 100),
+                    m: Math.round(((1 - gn - k) / (1 - k)) * 100),
+                    y: Math.round(((1 - bn - k) / (1 - k)) * 100),
+                    k: Math.round(k * 100)
+                };
+            }
+
+            function cmykToRgb(c, m, y, k) {
+                const cn = clamp(c, 0, 100) / 100;
+                const mn = clamp(m, 0, 100) / 100;
+                const yn = clamp(y, 0, 100) / 100;
+                const kn = clamp(k, 0, 100) / 100;
+                return {
+                    r: Math.round(255 * (1 - cn) * (1 - kn)),
+                    g: Math.round(255 * (1 - mn) * (1 - kn)),
+                    b: Math.round(255 * (1 - yn) * (1 - kn))
+                };
+            }
+
+            function getLuminance(hex) {
+                const { r, g, b } = hexToRgb(hex);
+                return 0.299 * r + 0.587 * g + 0.114 * b;
+            }
+
+            function getContrastColor(hex) {
+                return (getLuminance(hex) / 255) > 0.62 ? '#1F1D1A' : '#FFFFFF';
+            }
+
+            function findNearestColor(hex) {
+                const target = hexToRgb(hex);
+                let best = FASHION_COLORS[0];
+                let minDist = Infinity;
+
+                for (let i = 0; i < FASHION_COLORS.length; i++) {
+                    const item = FASHION_COLORS[i];
+                    const c = hexToRgb(item.hex);
+                    const dist = (target.r - c.r) ** 2 + (target.g - c.g) ** 2 + (target.b - c.b) ** 2;
+                    if (dist < minDist) {
+                        minDist = dist;
+                        best = item;
+                    }
+                }
+                return best;
+            }
+
+            // ==================== STOCKAGE & JSON ====================
+            function sanitizeCombo(raw) {
+                if (!raw || !Array.isArray(raw.colors)) return null;
+                const colors = raw.colors
+                    .map(c => {
+                        if (!c) return null;
+                        const hex = normalizeHex(c.hex);
+                        if (!hex) return null;
+                        const name = (typeof c.name === 'string' && c.name.trim())
+                            ? c.name.trim()
+                            : findNearestColor(hex).name;
+                        const garment = sanitizeGarment(c.garment || c.icon);
+                        const material = sanitizeMaterial(c.material);
+                        return { hex, name, garment, material };
+                    })
+                    .filter(Boolean)
+                    .slice(0, 3);
+
+                if (colors.length < 2) return null;
+
+                const id = (typeof raw.id === 'string' && raw.id.trim())
+                    ? raw.id.trim()
+                    : `combo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                const name = (typeof raw.name === 'string' && raw.name.trim())
+                    ? raw.name.trim()
+                    : colors.map(c => c.name).join(' · ');
+                const createdAt = (typeof raw.createdAt === 'string' && raw.createdAt.trim())
+                    ? raw.createdAt
+                    : new Date().toISOString();
+
+                return { id, name, colors, createdAt };
+            }
+
+            function getComboSignature(combo) {
+                return combo.colors
+                    .map(c => `${normalizeHex(c.hex)}:${sanitizeGarment(c.garment)}:${sanitizeMaterial(c.material)}`)
+                    .join('|');
+            }
+
+            function loadCombos() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw === null) {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_COMBOS));
+                        return DEFAULT_COMBOS.map(sanitizeCombo).filter(Boolean);
+                    }
+                    const parsed = JSON.parse(raw);
+                    if (!Array.isArray(parsed)) return [];
+                    return parsed.map(sanitizeCombo).filter(Boolean);
+                } catch (err) {
+                    return [];
+                }
+            }
+
+            function persistCombos() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedCombos));
+                } catch (err) {
+                    showToast('Erreur lors de la sauvegarde locale', true);
+                }
+            }
+
+            function updateStats() {
+                const count = state.savedCombos.length;
+                if (el.savedCountBadge) el.savedCountBadge.textContent = String(count);
+                if (el.sidebarStatsLabel) {
+                    el.sidebarStatsLabel.textContent = `${count} combinaison${count > 1 ? 's' : ''}`;
+                }
+            }
+
+            function exportCombosJson() {
+                if (state.savedCombos.length === 0) {
+                    showToast('Aucune combinaison à exporter', true);
+                    return;
+                }
+                const now = new Date();
+                const dateStr = [
+                    now.getFullYear(),
+                    String(now.getMonth() + 1).padStart(2, '0'),
+                    String(now.getDate()).padStart(2, '0')
+                ].join('-');
+
+                const payload = {
+                    app: 'Atelier Chromatique',
+                    version: 1,
+                    exportedAt: now.toISOString(),
+                    combos: state.savedCombos
+                };
+
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `atelier-chromatique-backup-${dateStr}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showToast(`Exporté (${state.savedCombos.length})`);
+            }
+
+            function handleImportJson(event) {
+                const file = event.target.files && event.target.files[0];
+                event.target.value = '';
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = e => {
+                    try {
+                        const parsed = JSON.parse(String(e.target.result || ''));
+                        const rawList = Array.isArray(parsed)
+                            ? parsed
+                            : (parsed && Array.isArray(parsed.combos) ? parsed.combos : null);
+
+                        if (!rawList) {
+                            showToast('Format JSON non reconnu', true);
+                            return;
+                        }
+
+                        const existingIds = new Set(state.savedCombos.map(c => c.id));
+                        const existingSigs = new Set(state.savedCombos.map(getComboSignature));
+                        let added = 0;
+                        let skipped = 0;
+
+                        rawList.forEach(item => {
+                            const combo = sanitizeCombo(item);
+                            if (!combo) {
+                                skipped++;
+                                return;
+                            }
+                            const sig = getComboSignature(combo);
+                            if (existingIds.has(combo.id) || existingSigs.has(sig)) {
+                                skipped++;
+                                return;
+                            }
+                            state.savedCombos.unshift(combo);
+                            existingIds.add(combo.id);
+                            existingSigs.add(sig);
+                            added++;
+                        });
+
+                        persistCombos();
+                        updateStats();
+                        renderSavedCombos();
+                        closeSidebar();
+                        showToast(`Import : ${added} ajoutée(s), ${skipped} ignorée(s)`);
+                    } catch (err) {
+                        showToast('Fichier JSON invalide', true);
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            // ==================== SIDEBAR & NAVIGATION ====================
+            function openSidebar() {
+                if (el.sidebar) el.sidebar.classList.remove('-translate-x-full');
+                if (el.sidebarBackdrop) el.sidebarBackdrop.classList.remove('opacity-0', 'pointer-events-none');
+            }
+
+            function closeSidebar() {
+                if (el.sidebar) el.sidebar.classList.add('-translate-x-full');
+                if (el.sidebarBackdrop) el.sidebarBackdrop.classList.add('opacity-0', 'pointer-events-none');
+            }
+
+            function switchView(view) {
+                if (view === 'saved') {
+                    if (el.viewCreator) el.viewCreator.classList.add('hidden');
+                    if (el.viewSaved) el.viewSaved.classList.remove('hidden');
+                    if (el.navSavedBtn) {
+                        el.navSavedBtn.className = 'px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-ink text-white flex items-center gap-1.5 sm:gap-2';
+                    }
+                    if (el.navCreatorBtn) {
+                        el.navCreatorBtn.className = 'px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-muted hover:text-ink';
+                    }
+                    if (el.savedCountBadge) {
+                        el.savedCountBadge.className = 'inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold bg-white/20 text-white';
+                    }
+                    renderSavedCombos();
+                } else {
+                    if (el.viewSaved) el.viewSaved.classList.add('hidden');
+                    if (el.viewCreator) el.viewCreator.classList.remove('hidden');
+                    if (el.navCreatorBtn) {
+                        el.navCreatorBtn.className = 'px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-ink text-white';
+                    }
+                    if (el.navSavedBtn) {
+                        el.navSavedBtn.className = 'px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-muted hover:text-ink flex items-center gap-1.5 sm:gap-2';
+                    }
+                    if (el.savedCountBadge) {
+                        el.savedCountBadge.className = 'inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold bg-[#F6F4EF] text-ink';
+                    }
+                }
+            }
+
+            // ==================== VUE CRÉATEUR ====================
+            function setSquareCount(count) {
+                state.squareCount = count === 2 ? 2 : 3;
+                if (state.squareCount === 2) {
+                    if (el.count2Btn) el.count2Btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-medium transition bg-ink text-white';
+                    if (el.count3Btn) el.count3Btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-medium transition text-muted hover:text-ink';
+                    if (el.squaresGrid) el.squaresGrid.className = 'grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 max-w-4xl mx-auto w-full';
+                } else {
+                    if (el.count3Btn) el.count3Btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-medium transition bg-ink text-white';
+                    if (el.count2Btn) el.count2Btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-medium transition text-muted hover:text-ink';
+                    if (el.squaresGrid) el.squaresGrid.className = 'grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6';
+                }
+                renderSquares();
+            }
+
+            function updateEditingBanner() {
+                if (!el.editingBanner || !el.saveComboBtn) return;
+                if (state.editingComboId) {
+                    const target = state.savedCombos.find(c => c.id === state.editingComboId);
+                    if (el.editingNameLabel) el.editingNameLabel.textContent = target ? target.name : 'Combinaison';
+                    el.editingBanner.classList.remove('hidden');
+                    el.saveComboBtn.textContent = 'Mettre à jour la combinaison';
+                } else {
+                    el.editingBanner.classList.add('hidden');
+                    el.saveComboBtn.textContent = 'Enregistrer la combinaison';
+                }
+            }
+
+            function renderSquares() {
+                if (!el.squaresGrid) return;
+                el.squaresGrid.innerHTML = '';
+
+                for (let i = 0; i < state.squareCount; i++) {
+                    const color = state.currentColors[i];
+                    const card = document.createElement('div');
+
+                    if (!color) {
+                        card.className = 'group relative aspect-[4/3] md:aspect-square rounded-3xl bg-white border border-dashed border-stone-300 hover:border-ink/50 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all hover:shadow-sm';
+                        card.setAttribute('role', 'button');
+                        card.setAttribute('tabindex', '0');
+                        card.setAttribute('aria-label', `Ajouter la couleur ${i + 1}`);
+                        card.innerHTML = `
+                            <span class="w-14 h-14 rounded-full bg-[#F6F4EF] border border-stoneborder flex items-center justify-center text-ink group-hover:scale-105 group-hover:bg-ink group-hover:text-white transition-all">
+                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 5v14M5 12h14"/>
+                                </svg>
+                            </span>
+                            <span class="text-xs font-medium text-muted group-hover:text-ink transition">Ajouter une couleur</span>
+                        `;
+                        card.addEventListener('click', () => openColorModal(i));
+                        card.addEventListener('keydown', e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openColorModal(i);
+                            }
+                        });
+                    } else {
+                        const contrast = getContrastColor(color.hex);
+                        const isLight = contrast === '#1F1D1A';
+                        const actionBg = isLight
+                            ? 'bg-black/5 hover:bg-black/10 text-ink border-black/10'
+                            : 'bg-white/15 hover:bg-white/25 text-white border-white/20';
+
+                        card.className = 'group relative aspect-[4/3] md:aspect-square rounded-3xl border border-black/10 p-5 sm:p-6 flex flex-col justify-between cursor-pointer transition-all hover:shadow-lg';
+                        card.style.backgroundColor = color.hex;
+                        card.style.color = contrast;
+                        card.setAttribute('role', 'button');
+                        card.setAttribute('tabindex', '0');
+                        card.setAttribute('aria-label', `Modifier ${color.name} (${color.hex})`);
+
+                        const iconHtml = color.garment
+                            ? `<div class="opacity-85">${getGarmentIconSvg(color.garment, 'w-7 h-7')}</div>`
+                            : `<div class="w-7 h-7"></div>`;
+                        const showMat = color.material && color.material !== 'Aucun';
+                        const materialBadgeHtml = showMat
+                            ? `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium tracking-wide border ${isLight ? 'bg-black/5 border-black/10 text-ink/80' : 'bg-white/15 border-white/20 text-white/90'}">${escapeHtml(color.material)}</span>`
+                            : '';
+
+                        card.innerHTML = `
+                            <div class="flex items-start justify-between gap-2">
+                                ${iconHtml}
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" data-action="edit" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${actionBg}">Modifier</button>
+                                    <button type="button" data-action="remove" class="w-7 h-7 rounded-full border flex items-center justify-center transition ${actionBg}" aria-label="Retirer cette couleur">
+                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M18 6L6 18M6 6l12 12"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="font-serif text-2xl sm:text-3xl font-medium tracking-tight leading-tight">${escapeHtml(color.name)}</p>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="font-mono text-xs uppercase tracking-wider opacity-80">${escapeHtml(color.hex)}</p>
+                                    ${materialBadgeHtml}
+                                </div>
+                            </div>
+                        `;
+
+                        card.addEventListener('click', e => {
+                            const actionBtn = e.target.closest('[data-action]');
+                            if (actionBtn) {
+                                e.stopPropagation();
+                                if (actionBtn.getAttribute('data-action') === 'remove') {
+                                    state.currentColors[i] = null;
+                                    renderSquares();
+                                } else {
+                                    openColorModal(i);
+                                }
+                                return;
+                            }
+                            openColorModal(i);
+                        });
+                        card.addEventListener('keydown', e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openColorModal(i);
+                            }
+                        });
+                    }
+
+                    el.squaresGrid.appendChild(card);
+                }
+            }
+
+            function resetCreator() {
+                state.currentColors = [null, null, null];
+                state.editingComboId = null;
+                if (el.comboNameInput) el.comboNameInput.value = '';
+                updateEditingBanner();
+                renderSquares();
+                showToast('Carrés réinitialisés');
+            }
+
+            function cancelEditing() {
+                state.editingComboId = null;
+                state.currentColors = [null, null, null];
+                if (el.comboNameInput) el.comboNameInput.value = '';
+                updateEditingBanner();
+                renderSquares();
+                showToast('Édition annulée');
+            }
+
+            function saveCurrentCombo() {
+                const chosen = state.currentColors.slice(0, state.squareCount).filter(Boolean);
+                if (chosen.length < 2) {
+                    showToast('Choisissez au moins 2 couleurs avant d’enregistrer', true);
+                    return;
+                }
+
+                const customName = el.comboNameInput ? el.comboNameInput.value.trim() : '';
+                const defaultName = chosen.map(c => c.name).join(' · ');
+                const normalizedColors = chosen.map(c => ({
+                    hex: normalizeHex(c.hex),
+                    name: c.name,
+                    garment: sanitizeGarment(c.garment),
+                    material: sanitizeMaterial(c.material)
+                }));
+
+                if (state.editingComboId) {
+                    const idx = state.savedCombos.findIndex(c => c.id === state.editingComboId);
+                    if (idx !== -1) {
+                        state.savedCombos[idx] = {
+                            id: state.savedCombos[idx].id,
+                            name: customName || defaultName,
+                            colors: normalizedColors,
+                            createdAt: state.savedCombos[idx].createdAt
+                        };
+                        persistCombos();
+                        updateStats();
+                        state.editingComboId = null;
+                        if (el.comboNameInput) el.comboNameInput.value = '';
+                        updateEditingBanner();
+                        renderSavedCombos();
+                        showToast('Combinaison mise à jour');
+                        switchView('saved');
+                        return;
+                    }
+                    state.editingComboId = null;
+                }
+
+                const newCombo = {
+                    id: `combo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                    name: customName || defaultName,
+                    colors: normalizedColors,
+                    createdAt: new Date().toISOString()
+                };
+
+                state.savedCombos.unshift(newCombo);
+                persistCombos();
+                updateStats();
+                if (el.comboNameInput) el.comboNameInput.value = '';
+                updateEditingBanner();
+                showToast('Combinaison enregistrée');
+            }
+
+            // ==================== VUE MES COMBINAISONS ====================
+            function openConfirmDeleteModal(combo) {
+                state.pendingDeleteId = combo.id;
+                if (el.confirmModalMessage) {
+                    el.confirmModalMessage.textContent = `Supprimer définitivement « ${combo.name} » ?`;
+                }
+                if (el.confirmModal) {
+                    el.confirmModal.classList.remove('hidden');
+                    el.confirmModal.classList.add('flex');
+                }
+            }
+
+            function closeConfirmDeleteModal() {
+                state.pendingDeleteId = null;
+                if (el.confirmModal) {
+                    el.confirmModal.classList.add('hidden');
+                    el.confirmModal.classList.remove('flex');
+                }
+            }
+
+            function renderSavedCombos() {
+                if (!el.savedGrid || !el.savedEmpty) return;
+
+                if (state.savedCombos.length === 0) {
+                    el.savedGrid.innerHTML = '';
+                    el.savedEmpty.classList.remove('hidden');
+                    return;
+                }
+
+                el.savedEmpty.classList.add('hidden');
+                el.savedGrid.innerHTML = '';
+
+                state.savedCombos.forEach(combo => {
+                    const card = document.createElement('article');
+                    card.className = 'bg-white border border-stoneborder rounded-3xl overflow-hidden flex flex-col transition-shadow hover:shadow-md';
+
+                    const dateObj = new Date(combo.createdAt);
+                    const dateText = isNaN(dateObj.getTime())
+                        ? ''
+                        : dateObj.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+
+                    const bandsHtml = combo.colors
+                        .map(c => `<div class="flex-1 h-24" style="background-color:${escapeHtml(c.hex)}"></div>`)
+                        .join('');
+
+                    const listHtml = combo.colors.map(c => {
+                        const iconHtml = c.garment ? getGarmentIconSvg(c.garment, 'w-4 h-4 text-ink') : '';
+                        const showMat = c.material && c.material !== 'Aucun';
+                        const materialHtml = showMat
+                            ? `<span class="text-[10px] text-muted px-1.5 py-0.5 rounded-full bg-[#F6F4EF] border border-stoneborder shrink-0">${escapeHtml(c.material)}</span>`
+                            : '';
+                        return `
+                            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-stoneborder/60 last:border-0 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    ${iconHtml}
+                                    <span class="w-3 h-3 rounded-full border border-black/10 shrink-0" style="background-color:${escapeHtml(c.hex)}"></span>
+                                    <span class="font-medium text-ink truncate">${escapeHtml(c.name)}</span>
+                                    ${materialHtml}
+                                </div>
+                                <button type="button" data-copy-hex="${escapeHtml(c.hex)}" class="font-mono text-muted hover:text-ink transition shrink-0" title="Copier le code HEX">${escapeHtml(c.hex)}</button>
+                            </div>
+                        `;
+                    }).join('');
+
+                    card.innerHTML = `
+                        <div class="flex w-full border-b border-stoneborder/50">${bandsHtml}</div>
+                        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+                            <div class="space-y-3">
+                                <div>
+                                    <h2 class="font-serif text-lg font-medium text-ink leading-snug">${escapeHtml(combo.name)}</h2>
+                                    <p class="text-[11px] text-muted mt-0.5">${escapeHtml(dateText)}</p>
+                                </div>
+                                <div>${listHtml}</div>
+                            </div>
+                            <div class="flex items-center gap-2 pt-3 border-t border-stoneborder/70">
+                                <button type="button" data-edit-id="${escapeHtml(combo.id)}" class="flex-1 px-3 py-2 rounded-xl bg-[#F6F4EF] border border-stoneborder text-xs font-medium text-ink hover:border-ink/40 transition">Éditer</button>
+                                <button type="button" data-delete-id="${escapeHtml(combo.id)}" class="px-3 py-2 rounded-xl bg-white border border-stoneborder text-xs font-medium text-red-700 hover:bg-red-50 transition">Supprimer</button>
+                            </div>
+                        </div>
+                    `;
+
+                    card.querySelectorAll('[data-copy-hex]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const hex = btn.getAttribute('data-copy-hex');
+                            copyToClipboard(hex, `Code ${hex} copié`);
+                        });
+                    });
+
+                    const editBtn = card.querySelector('[data-edit-id]');
+                    if (editBtn) {
+                        editBtn.addEventListener('click', () => {
+                            state.editingComboId = combo.id;
+                            state.squareCount = combo.colors.length === 2 ? 2 : 3;
+                            state.currentColors = [null, null, null];
+                            combo.colors.forEach((c, idx) => {
+                                if (idx < 3) {
+                                    state.currentColors[idx] = {
+                                        hex: normalizeHex(c.hex),
+                                        name: c.name,
+                                        garment: sanitizeGarment(c.garment),
+                                        material: sanitizeMaterial(c.material)
+                                    };
+                                }
+                            });
+                            if (el.comboNameInput) el.comboNameInput.value = combo.name;
+                            setSquareCount(state.squareCount);
+                            updateEditingBanner();
+                            switchView('creator');
+                        });
+                    }
+
+                    const deleteBtn = card.querySelector('[data-delete-id]');
+                    if (deleteBtn) {
+                        deleteBtn.addEventListener('click', () => openConfirmDeleteModal(combo));
+                    }
+
+                    el.savedGrid.appendChild(card);
+                });
+            }
+
+            // ==================== MODALE COULEUR ====================
+            function setModalTab(tab) {
+                state.modalTab = tab === 'wheel' ? 'wheel' : 'swatches';
+                if (state.modalTab === 'wheel') {
+                    if (el.panelSwatches) el.panelSwatches.classList.add('hidden');
+                    if (el.panelWheel) el.panelWheel.classList.remove('hidden');
+                    if (el.tabWheelBtn) {
+                        el.tabWheelBtn.className = 'modal-segmented-tab is-active';
+                        el.tabWheelBtn.setAttribute('aria-selected', 'true');
+                    }
+                    if (el.tabSwatchesBtn) {
+                        el.tabSwatchesBtn.className = 'modal-segmented-tab';
+                        el.tabSwatchesBtn.setAttribute('aria-selected', 'false');
+                    }
+                    requestAnimationFrame(() => syncModalUI(true));
+                } else {
+                    if (el.panelWheel) el.panelWheel.classList.add('hidden');
+                    if (el.panelSwatches) el.panelSwatches.classList.remove('hidden');
+                    if (el.tabSwatchesBtn) {
+                        el.tabSwatchesBtn.className = 'modal-segmented-tab is-active';
+                        el.tabSwatchesBtn.setAttribute('aria-selected', 'true');
+                    }
+                    if (el.tabWheelBtn) {
+                        el.tabWheelBtn.className = 'modal-segmented-tab';
+                        el.tabWheelBtn.setAttribute('aria-selected', 'false');
+                    }
+                }
+            }
+
+            function setModalGarment(garment) {
+                state.modalGarment = sanitizeGarment(garment);
+                if (!el.garmentSelector) return;
+                el.garmentSelector.querySelectorAll('button[data-garment]').forEach(btn => {
+                    const isActive = btn.getAttribute('data-garment') === state.modalGarment;
+                    btn.className = isActive
+                        ? 'px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 bg-white text-ink border border-ink/25'
+                        : 'px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 text-muted hover:text-ink border border-transparent';
+                });
+                updateModalPreview();
+            }
+
+            function setModalMaterial(material) {
+                state.modalMaterial = sanitizeMaterial(material);
+                if (!el.materialSelector) return;
+                el.materialSelector.querySelectorAll('button[data-material]').forEach(btn => {
+                    const isActive = btn.getAttribute('data-material') === state.modalMaterial;
+                    btn.className = isActive
+                        ? 'px-3 py-1 rounded-full text-xs font-medium transition bg-white text-ink border border-ink/25'
+                        : 'px-3 py-1 rounded-full text-xs font-medium transition text-muted hover:text-ink border border-transparent';
+                });
+            }
+
+            function openColorModal(index) {
+                state.activeSquareIndex = index;
+                if (el.colorModalSubtitle) el.colorModalSubtitle.textContent = `Carré ${index + 1}`;
+
+                const existing = state.currentColors[index];
+                const defaultHex = index === 0 ? '#1E2F46' : index === 1 ? '#F3EFE6' : '#9CAF88';
+                const startHex = existing ? existing.hex : defaultHex;
+                const rgb = hexToRgb(startHex);
+
+                state.modalHSL = rgbToHsl(rgb.r, rgb.g, rgb.b);
+                setModalGarment(existing ? existing.garment : '');
+                setModalMaterial(existing ? existing.material : 'Aucun');
+
+                if (el.colorModal) {
+                    el.colorModal.classList.remove('hidden');
+                    el.colorModal.classList.add('flex');
+                }
+
+                renderFamilyFilters();
+                renderSwatches();
+                updateModalPreview();
+                setModalTab(state.modalTab);
+            }
+
+            function closeColorModal() {
+                if (el.colorModal) {
+                    el.colorModal.classList.add('hidden');
+                    el.colorModal.classList.remove('flex');
+                }
+                state.activeSquareIndex = null;
+                state.isDraggingWheel = false;
+            }
+
+            function applyModalColor() {
+                if (state.activeSquareIndex === null) return;
+                const rgb = hslToRgb(state.modalHSL.h, state.modalHSL.s, state.modalHSL.l);
+                const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+                const nearest = findNearestColor(hex);
+
+                state.currentColors[state.activeSquareIndex] = {
+                    hex,
+                    name: nearest.name,
+                    garment: state.modalGarment,
+                    material: state.modalMaterial
+                };
+
+                renderSquares();
+                closeColorModal();
+            }
+
+            // ==================== ROUE CHROMATIQUE ====================
+            function drawColorWheel() {
+                if (!el.wheelCanvas) return;
+                const ctx = el.wheelCanvas.getContext('2d');
+                if (!ctx) return;
+
+                const size = el.wheelCanvas.width;
+                const radius = size / 2;
+                const imgData = ctx.createImageData(size, size);
+                const data = imgData.data;
+
+                for (let y = 0; y < size; y++) {
+                    for (let x = 0; x < size; x++) {
+                        const dx = x - radius;
+                        const dy = y - radius;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const idx = (y * size + x) * 4;
+
+                        if (dist <= radius) {
+                            let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                            if (angle < 0) angle += 360;
+                            const sat = clamp((dist / radius) * 100, 0, 100);
+                            const rgb = hslToRgb(angle, sat, state.modalHSL.l);
+                            data[idx] = rgb.r;
+                            data[idx + 1] = rgb.g;
+                            data[idx + 2] = rgb.b;
+                            data[idx + 3] = 255;
+                        } else {
+                            data[idx + 3] = 0;
+                        }
+                    }
+                }
+                ctx.putImageData(imgData, 0, 0);
+            }
+
+            function positionWheelCursor() {
+                if (!el.wheelCanvas || !el.wheelCursor) return;
+                const rect = el.wheelCanvas.getBoundingClientRect();
+                if (rect.width === 0) return;
+                const r = rect.width / 2;
+                const angleRad = state.modalHSL.h * (Math.PI / 180);
+                const dist = (clamp(state.modalHSL.s, 0, 100) / 100) * r;
+
+                el.wheelCursor.style.left = `${r + Math.cos(angleRad) * dist}px`;
+                el.wheelCursor.style.top = `${r + Math.sin(angleRad) * dist}px`;
+
+                const rgb = hslToRgb(state.modalHSL.h, state.modalHSL.s, state.modalHSL.l);
+                el.wheelCursor.style.backgroundColor = rgbToHex(rgb.r, rgb.g, rgb.b);
+            }
+
+            function pickFromWheelPointer(e) {
+                if (!el.wheelCanvas) return;
+                const rect = el.wheelCanvas.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                const dx = e.clientX - cx;
+                const dy = e.clientY - cy;
+                const radius = rect.width / 2;
+                const dist = Math.min(Math.sqrt(dx * dx + dy * dy), radius);
+
+                let angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                if (angle < 0) angle += 360;
+
+                state.modalHSL.h = Math.round(angle);
+                state.modalHSL.s = Math.round((dist / radius) * 100);
+                syncModalUI(false);
+            }
+
+            function updateModalPreview() {
+                const rgb = hslToRgb(state.modalHSL.h, state.modalHSL.s, state.modalHSL.l);
+                const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+                const nearest = findNearestColor(hex);
+                const contrast = getContrastColor(hex);
+
+                if (el.modalPreviewSwatch) el.modalPreviewSwatch.style.backgroundColor = hex;
+                if (el.modalPreviewIcon) {
+                    el.modalPreviewIcon.style.color = contrast;
+                    el.modalPreviewIcon.innerHTML = getGarmentIconSvg(state.modalGarment, 'w-6 h-6');
+                }
+                if (el.modalNearestName) el.modalNearestName.textContent = nearest.name;
+                if (el.modalPreviewHex) el.modalPreviewHex.textContent = hex;
+            }
+
+            function syncModalUI(redrawWheel) {
+                const rgb = hslToRgb(state.modalHSL.h, state.modalHSL.s, state.modalHSL.l);
+                const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+                const cmyk = rgbToCmyk(rgb.r, rgb.g, rgb.b);
+
+                if (redrawWheel) drawColorWheel();
+                positionWheelCursor();
+                updateModalPreview();
+
+                if (el.luminanceSlider) {
+                    el.luminanceSlider.value = String(state.modalHSL.l);
+                    const c0 = hslToRgb(state.modalHSL.h, state.modalHSL.s, 0);
+                    const c50 = hslToRgb(state.modalHSL.h, state.modalHSL.s, 50);
+                    const c100 = hslToRgb(state.modalHSL.h, state.modalHSL.s, 100);
+                    el.luminanceSlider.style.background = `linear-gradient(to right, ${rgbToHex(c0.r, c0.g, c0.b)}, ${rgbToHex(c50.r, c50.g, c50.b)}, ${rgbToHex(c100.r, c100.g, c100.b)})`;
+                }
+                if (el.luminanceValue) el.luminanceValue.textContent = `${state.modalHSL.l}%`;
+
+                const active = document.activeElement;
+                if (el.inputHex && active !== el.inputHex) el.inputHex.value = hex;
+                if (el.inputRgb && active !== el.inputRgb) el.inputRgb.value = `${rgb.r}, ${rgb.g}, ${rgb.b}`;
+                if (el.inputHsl && active !== el.inputHsl) el.inputHsl.value = `${state.modalHSL.h}, ${state.modalHSL.s}%, ${state.modalHSL.l}%`;
+                if (el.inputCmyk && active !== el.inputCmyk) el.inputCmyk.value = `${cmyk.c}, ${cmyk.m}, ${cmyk.y}, ${cmyk.k}`;
+            }
+
+            // ==================== NUANCIER MODE ====================
+            function renderFamilyFilters() {
+                if (!el.familyFilters) return;
+                el.familyFilters.innerHTML = '';
+                FAMILIES.forEach(family => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = family;
+                    btn.className = family === state.activeFamily
+                        ? 'px-3 py-1 rounded-full text-xs font-medium bg-ink text-white border border-ink transition'
+                        : 'px-3 py-1 rounded-full text-xs font-medium bg-[#F6F4EF] text-muted border border-stoneborder hover:text-ink transition';
+                    btn.addEventListener('click', () => {
+                        state.activeFamily = family;
+                        renderFamilyFilters();
+                        renderSwatches();
+                    });
+                    el.familyFilters.appendChild(btn);
+                });
+            }
+
+            function renderSwatches() {
+                if (!el.swatchGrid) return;
+                const query = el.swatchSearchInput ? el.swatchSearchInput.value.trim().toLowerCase() : '';
+                const filtered = FASHION_COLORS
+                    .filter(item => {
+                        const matchFamily = state.activeFamily === 'Toutes' || item.family === state.activeFamily;
+                        const matchQuery = !query || item.name.toLowerCase().includes(query) || item.hex.toLowerCase().includes(query);
+                        return matchFamily && matchQuery;
+                    })
+                    .sort((a, b) => getLuminance(b.hex) - getLuminance(a.hex));
+
+                if (el.swatchCountLabel) {
+                    el.swatchCountLabel.textContent = `${filtered.length} nuance${filtered.length > 1 ? 's' : ''}`;
+                }
+
+                el.swatchGrid.innerHTML = '';
+                if (filtered.length === 0) {
+                    el.swatchGrid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-muted">Aucune nuance trouvée.</div>`;
+                    return;
+                }
+
+                filtered.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'flex items-center gap-2.5 p-2 rounded-xl bg-[#F6F4EF]/60 hover:bg-[#F6F4EF] border border-stoneborder hover:border-ink/40 transition text-left';
+                    btn.innerHTML = `
+                        <span class="w-8 h-8 rounded-lg border border-black/10 shrink-0" style="background-color:${item.hex}"></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-xs font-medium text-ink truncate">${escapeHtml(item.name)}</span>
+                            <span class="block text-[10px] font-mono text-muted">${item.hex}</span>
+                        </span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        const rgb = hexToRgb(item.hex);
+                        state.modalHSL = rgbToHsl(rgb.r, rgb.g, rgb.b);
+                        updateModalPreview();
+                        if (state.modalTab === 'wheel') {
+                            syncModalUI(true);
+                        }
+                    });
+                    el.swatchGrid.appendChild(btn);
+                });
+            }
+
+            // ==================== ÉCOUTEURS D'ÉVÉNEMENTS ====================
+            if (el.openSidebarBtn) el.openSidebarBtn.addEventListener('click', openSidebar);
+            if (el.closeSidebarBtn) el.closeSidebarBtn.addEventListener('click', closeSidebar);
+            if (el.sidebarBackdrop) el.sidebarBackdrop.addEventListener('click', closeSidebar);
+
+            if (el.exportJsonBtn) el.exportJsonBtn.addEventListener('click', exportCombosJson);
+            if (el.importJsonBtn && el.importJsonInput) {
+                el.importJsonBtn.addEventListener('click', () => el.importJsonInput.click());
+                el.importJsonInput.addEventListener('change', handleImportJson);
+            }
+
+            if (el.navCreatorBtn) el.navCreatorBtn.addEventListener('click', () => switchView('creator'));
+            if (el.navSavedBtn) el.navSavedBtn.addEventListener('click', () => switchView('saved'));
+
+            if (el.count2Btn) el.count2Btn.addEventListener('click', () => setSquareCount(2));
+            if (el.count3Btn) el.count3Btn.addEventListener('click', () => setSquareCount(3));
+            if (el.cancelEditBtn) el.cancelEditBtn.addEventListener('click', cancelEditing);
+            if (el.resetSquaresBtn) el.resetSquaresBtn.addEventListener('click', resetCreator);
+            if (el.saveComboBtn) el.saveComboBtn.addEventListener('click', saveCurrentCombo);
+
+            if (el.closeModalBtn) el.closeModalBtn.addEventListener('click', closeColorModal);
+            if (el.cancelModalBtn) el.cancelModalBtn.addEventListener('click', closeColorModal);
+            if (el.applyColorBtn) el.applyColorBtn.addEventListener('click', applyModalColor);
+            if (el.colorModal) {
+                el.colorModal.addEventListener('click', e => {
+                    if (e.target === el.colorModal) closeColorModal();
+                });
+            }
+
+            if (el.tabSwatchesBtn) el.tabSwatchesBtn.addEventListener('click', () => setModalTab('swatches'));
+            if (el.tabWheelBtn) el.tabWheelBtn.addEventListener('click', () => setModalTab('wheel'));
+
+            if (el.garmentSelector) {
+                el.garmentSelector.querySelectorAll('button[data-garment]').forEach(btn => {
+                    btn.addEventListener('click', () => setModalGarment(btn.getAttribute('data-garment')));
+                });
+            }
+
+            if (el.materialSelector) {
+                el.materialSelector.querySelectorAll('button[data-material]').forEach(btn => {
+                    btn.addEventListener('click', () => setModalMaterial(btn.getAttribute('data-material')));
+                });
+            }
+
+            if (el.wheelCanvas) {
+                el.wheelCanvas.addEventListener('pointerdown', e => {
+                    state.isDraggingWheel = true;
+                    el.wheelCanvas.setPointerCapture(e.pointerId);
+                    pickFromWheelPointer(e);
+                });
+                el.wheelCanvas.addEventListener('pointermove', e => {
+                    if (!state.isDraggingWheel) return;
+                    pickFromWheelPointer(e);
+                });
+                el.wheelCanvas.addEventListener('pointerup', () => { state.isDraggingWheel = false; });
+                el.wheelCanvas.addEventListener('pointercancel', () => { state.isDraggingWheel = false; });
+            }
+
+            if (el.luminanceSlider) {
+                el.luminanceSlider.addEventListener('input', e => {
+                    state.modalHSL.l = clamp(parseInt(e.target.value, 10) || 0, 0, 100);
+                    syncModalUI(true);
+                });
+            }
+
+            if (el.inputHex) {
+                el.inputHex.addEventListener('input', e => {
+                    const norm = normalizeHex(e.target.value);
+                    if (!norm) return;
+                    const rgb = hexToRgb(norm);
+                    state.modalHSL = rgbToHsl(rgb.r, rgb.g, rgb.b);
+                    syncModalUI(true);
+                });
+            }
+
+            if (el.inputRgb) {
+                el.inputRgb.addEventListener('input', e => {
+                    const parts = e.target.value.match(/\d+/g);
+                    if (!parts || parts.length < 3) return;
+                    state.modalHSL = rgbToHsl(
+                        clamp(parseInt(parts[0], 10), 0, 255),
+                        clamp(parseInt(parts[1], 10), 0, 255),
+                        clamp(parseInt(parts[2], 10), 0, 255)
+                    );
+                    syncModalUI(true);
+                });
+            }
+
+            if (el.inputHsl) {
+                el.inputHsl.addEventListener('input', e => {
+                    const parts = e.target.value.match(/\d+/g);
+                    if (!parts || parts.length < 3) return;
+                    state.modalHSL = {
+                        h: clamp(parseInt(parts[0], 10), 0, 360),
+                        s: clamp(parseInt(parts[1], 10), 0, 100),
+                        l: clamp(parseInt(parts[2], 10), 0, 100)
+                    };
+                    syncModalUI(true);
+                });
+            }
+
+            if (el.inputCmyk) {
+                el.inputCmyk.addEventListener('input', e => {
+                    const parts = e.target.value.match(/\d+/g);
+                    if (!parts || parts.length < 4) return;
+                    const rgb = cmykToRgb(
+                        parseInt(parts[0], 10),
+                        parseInt(parts[1], 10),
+                        parseInt(parts[2], 10),
+                        parseInt(parts[3], 10)
+                    );
+                    state.modalHSL = rgbToHsl(rgb.r, rgb.g, rgb.b);
+                    syncModalUI(true);
+                });
+            }
+
+            if (el.swatchSearchInput) {
+                el.swatchSearchInput.addEventListener('input', renderSwatches);
+            }
+
+            if (el.confirmCancelBtn) el.confirmCancelBtn.addEventListener('click', closeConfirmDeleteModal);
+            if (el.confirmModal) {
+                el.confirmModal.addEventListener('click', e => {
+                    if (e.target === el.confirmModal) closeConfirmDeleteModal();
+                });
+            }
+            if (el.confirmDeleteBtn) {
+                el.confirmDeleteBtn.addEventListener('click', () => {
+                    const id = state.pendingDeleteId;
+                    closeConfirmDeleteModal();
+                    if (!id) return;
+                    if (state.editingComboId === id) {
+                        state.editingComboId = null;
+                        updateEditingBanner();
+                    }
+                    state.savedCombos = state.savedCombos.filter(c => c.id !== id);
+                    persistCombos();
+                    updateStats();
+                    renderSavedCombos();
+                    showToast('Combinaison supprimée');
+                });
+            }
+
+            window.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                    closeConfirmDeleteModal();
+                    closeColorModal();
+                    closeSidebar();
+                }
+            });
+
+            // ==================== INITIALISATION ====================
+            state.savedCombos = loadCombos();
+            updateStats();
+            setSquareCount(3);
+            updateEditingBanner();
+        });
+    </script>
+</body>
+</html>
